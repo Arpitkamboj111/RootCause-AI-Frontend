@@ -21,4 +21,4 @@ npm install
 npm run dev
 ```
 
-The frontend communicates with the backend through the API Gateway running on port `8080`.
+The frontend communicates with the backend through the API Gateway running at `http://localhost:8010`.
