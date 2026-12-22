@@ -7,12 +7,15 @@ import IncidentDetails from "./assets/pages/IncidentDetails";
 import Telemetry from "./assets/pages/Telemetry";
 import Analysis from "./assets/pages/Analysis";
 import Login from "./assets/pages/Login";
+import Register from "./assets/pages/Register";
+import Projects from "./assets/pages/Projects";
 import { api, clearUsername, errorMessage, getUsername } from "./services/api";
 
 function AppRoutes() {
   const [authState, setAuthState] = useState("checking");
   const [authError, setAuthError] = useState("");
   const [username, setUsername] = useState(getUsername());
+  const [tenant, setTenant] = useState(null);
   const handleSessionFailure = useCallback((error) => {
     clearUsername();
     if (error.status === 401) {
@@ -26,7 +29,8 @@ function AppRoutes() {
   }, []);
   const initializeSession = useCallback(async () => {
     try {
-      await api.checkSession();
+      const response = await api.checkSession();
+      setTenant(response?.data ?? response);
       setAuthState("authenticated");
       return true;
     } catch (error) {
@@ -50,7 +54,7 @@ function AppRoutes() {
     };
     window.addEventListener("rootcause-auth-expired", expireSession);
     api.checkSession()
-      .then(() => { if (mounted) setAuthState("authenticated"); })
+      .then((response) => { if (mounted) { setTenant(response?.data ?? response); setAuthState("authenticated"); } })
       .catch((error) => { if (mounted) handleSessionFailure(error); });
     return () => {
       mounted = false;
@@ -72,8 +76,10 @@ function AppRoutes() {
   };
   return <Routes>
     <Route path="/login" element={authState === "authenticated" ? <Navigate to="/" replace /> : <Login onLogin={finishLogin} />} />
-    <Route element={authState === "authenticated" ? <DashboardLayout username={username} onLogout={() => { clearUsername(); setUsername(null); setAuthState("unauthenticated"); }} /> : <Navigate to="/login" replace />}>
+    <Route path="/register" element={authState === "authenticated" ? <Navigate to="/" replace /> : <Register />} />
+    <Route element={authState === "authenticated" ? <DashboardLayout username={username} tenant={tenant} onLogout={() => { clearUsername(); setUsername(null); setTenant(null); setAuthState("unauthenticated"); }} /> : <Navigate to="/login" replace />}>
       <Route path="/" element={<Dashboard />} />
+      <Route path="/projects" element={<Projects />} />
       <Route path="/incidents" element={<Incidents />} />
       <Route path="/incidents/:id" element={<IncidentDetails />} />
       <Route path="/telemetry" element={<Telemetry />} />

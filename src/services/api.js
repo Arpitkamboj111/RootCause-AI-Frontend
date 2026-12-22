@@ -1,5 +1,4 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8010";
-const USERNAME_KEY = "rootcause_username";
 let sessionCheckInFlight;
 
 export class ApiError extends Error {
@@ -10,8 +9,8 @@ export class ApiError extends Error {
   }
 }
 
-export const getUsername = () => sessionStorage.getItem(USERNAME_KEY);
-export const clearUsername = () => sessionStorage.removeItem(USERNAME_KEY);
+export const getUsername = () => null;
+export const clearUsername = () => {};
 
 async function request(path, { method = "GET", body } = {}) {
   const headers = { Accept: "application/json" };
@@ -42,20 +41,26 @@ const query = (params) => new URLSearchParams(Object.entries(params).filter(([, 
 
 export const api = {
   async login(username, password) {
-    const data = unwrap(await request("/api/v1/auth/login", { method: "POST", body: { username, password } }));
-    sessionStorage.setItem(USERNAME_KEY, username);
-    return data;
+    return unwrap(await request("/api/v1/auth/login", { method: "POST", body: { username, password } }));
+  },
+  async register({ username, email, password }) {
+    return unwrap(await request("/api/v1/auth/register", { method: "POST", body: { username, email, password } }));
   },
   async logout() {
     return request("/api/v1/auth/logout", { method: "POST" });
   },
   async checkSession() {
     if (!sessionCheckInFlight) {
-      sessionCheckInFlight = request(`/api/v1/telemetry/searchEvents?${query({ page: 0, size: 1 })}`)
+      sessionCheckInFlight = request("/api/v1/tenants/me")
         .finally(() => { sessionCheckInFlight = null; });
     }
     return sessionCheckInFlight;
   },
+  async tenant() { return unwrap(await request("/api/v1/tenants/me")); },
+  async projects() { return unwrap(await request("/api/v1/tenants/me/projects")); },
+  async createProject(project) { return unwrap(await request("/api/v1/projects", { method: "POST", body: project })); },
+  async project(id) { return unwrap(await request(`/api/v1/projects/id?${query({ id })}`)); },
+  async revokeProject(id) { return unwrap(await request(`/api/v1/projects/id?${query({ id })}`, { method: "DELETE" })); },
   async incidents(page = 0, size = 20) {
     return request(`/api/v1/incidents?${query({ page, size, sort: "detectedAt,desc" })}`);
   },
@@ -94,5 +99,7 @@ export const api = {
 };
 
 export function errorMessage(error) {
-  return error?.status === 401 ? "Your session has expired. Sign in again to continue." : error?.message || "Something went wrong while loading data.";
+  if (error?.status === 401) return "Your session has expired. Sign in again to continue.";
+  if (error?.status === 403) return error?.message || "Your account does not have access to this resource.";
+  return error?.message || "Something went wrong while loading data.";
 }

@@ -1,11 +1,12 @@
 import { NavLink } from "react-router-dom";
-import { Activity, AlertTriangle, LayoutDashboard, Radio, Sparkles } from "lucide-react";
+import { Activity, AlertTriangle, LayoutDashboard, Radio, Sparkles, FolderKanban } from "lucide-react";
 
 const links = [
   ["Overview", "/", LayoutDashboard],
   ["Incidents", "/incidents", AlertTriangle],
   ["Telemetry", "/telemetry", Radio],
   ["AI analysis", "/analysis", Sparkles],
+  ["Projects", "/projects", FolderKanban],
 ];
 
 export default function Sidebar() {

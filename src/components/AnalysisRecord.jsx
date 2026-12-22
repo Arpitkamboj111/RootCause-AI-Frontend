@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Check, Copy, LoaderCircle, X } from "lucide-react";
 
 const date = (value) => value ? new Date(value).toLocaleString() : "—";
-const isAnalyzed = (analysis) => String(analysis.status || "").toUpperCase() === "ANALYZED";
+const isAnalyzed = (analysis) => ["ANALYZED", "COMPLETED"].includes(String(analysis.status || "").toUpperCase());
 const fixes = (value) => String(value || "").split(/\n+/).map((line) => line.replace(/^\s*(?:\d+[.)]|[-*])\s*/, "").trim()).filter(Boolean);
 
 export default function AnalysisRecord({ analysis, compact = false }) {
@@ -29,6 +29,6 @@ export default function AnalysisRecord({ analysis, compact = false }) {
       <section className="root-cause-section"><div className="eyebrow">PROBABLE ROOT CAUSE</div><p>{analysis.probableRootCause || "Analysis completed without a root-cause summary."}</p></section>
       <section className="analysis-section"><h4>Evidence</h4><p className="analysis-pre">{analysis.evidence || "No evidence was returned."}</p></section>
       <section className="analysis-section"><h4>Suggested fixes</h4>{fixes(analysis.suggestedFix).length ? <ol className="fix-list">{fixes(analysis.suggestedFix).map((fix, index) => <li key={`${index}-${fix}`}>{fix}</li>)}</ol> : <p className="analysis-missing">No suggested fixes were returned.</p>}</section>
-    </> : <div className={`analysis-not-ready ${status === "ANALYSIS_FAILED" ? "analysis-failed" : ""}`}>{status === "ANALYSIS_FAILED" ? <X size={16} /> : <LoaderCircle size={16} className="spin" />}<span>{status === "ANALYSIS_FAILED" ? "The backend reports that analysis failed." : `The backend has not confirmed completion. Current status: ${status}.`}</span></div>}
+    </> : <div className={`analysis-not-ready ${["FAILED", "ANALYSIS_FAILED"].includes(status) ? "analysis-failed" : ""}`}>{["FAILED", "ANALYSIS_FAILED"].includes(status) ? <X size={16} /> : <LoaderCircle size={16} className="spin" />}<span>{["FAILED", "ANALYSIS_FAILED"].includes(status) ? <>Analysis failed{analysis.failureCategory ? ` · ${analysis.failureCategory}` : ""}{analysis.retryCount !== undefined ? ` · retry ${analysis.retryCount}${analysis.nextRetryAt ? `, next at ${date(analysis.nextRetryAt)}` : ""}` : ""}</> : `The backend has not confirmed completion. Current state: ${status}.`}</span></div>}
   </article>;
 }
